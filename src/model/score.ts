@@ -1,6 +1,6 @@
 import { Settings, midi } from '@coderline/alphatab';
 import type { model } from '@coderline/alphatab';
-import { mapMidiNoteToLane } from '../practice/lanes';
+import { resolveLaneForNote } from '../practice/lanes';
 import { makeTempoMap, type TempoMap, type TempoPoint } from '../song/tempo';
 import type { DrumEvent } from '../song/types';
 
@@ -66,7 +66,7 @@ export function buildDrumTimeline(score: Score): DrumTimeline {
   const events: DrumEvent[] = [];
   for (const n of collector.notes) {
     if (n.channel !== 9) continue;
-    const mapped = mapMidiNoteToLane(n.key);
+    const mapped = resolveLaneForNote(n.key);
     if (!mapped) continue;
     events.push({
       timeMs: tempo.tickToMs(n.tick),

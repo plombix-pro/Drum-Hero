@@ -1,4 +1,4 @@
-import { mapMidiNoteToLane } from '../practice/lanes';
+import { resolveLaneForNote } from '../practice/lanes';
 import { parseStandardMidi } from './midiFile';
 import { makeTickToMs } from './tempo';
 import { playDrum, playNote, type SynthCtx } from './synth';
@@ -61,7 +61,7 @@ export class MidiSongSource implements SongSource {
         endMs = Math.max(endMs, endNoteMs);
 
         if (n.channel === 9) {
-          const mapped = mapMidiNoteToLane(n.key);
+          const mapped = resolveLaneForNote(n.key);
           if (!mapped) continue;
           this.drumEvents.push({
             timeMs: startMs,

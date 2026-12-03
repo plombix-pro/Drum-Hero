@@ -33,8 +33,8 @@ export const LANES: Lane[] = [
 export const LANE_COUNT = LANES.length;
 
 /**
- * Map a General MIDI percussion key to a highway lane.
- * Hi-hat gets a sub-type so the renderer can draw closed / open / foot-chick.
+ * Default General MIDI percussion map. Hi-hat gets a sub-type so the renderer
+ * can draw closed / open / foot-chick.
  */
 export function mapMidiNoteToLane(note: number): LaneMapping | null {
   if (note === 42) return { lane: 1, hhType: 'closed' };
@@ -44,4 +44,40 @@ export function mapMidiNoteToLane(note: number): LaneMapping | null {
     if (l.gmNotes.includes(note)) return { lane: l.id, hhType: null };
   }
   return null;
+}
+
+/**
+ * User overrides (MIDI note -> lane), learned from the kit. Stored as note->lane
+ * so a single physical note can be reassigned without losing other defaults.
+ */
+let overrides: Record<number, number> = {};
+
+export function setLaneOverrides(map: Record<number, number>): void {
+  overrides = {};
+  for (const [note, lane] of Object.entries(map)) {
+    const n = Number(note);
+    if (Number.isInteger(n) && lane >= 0 && lane < LANE_COUNT) overrides[n] = lane;
+  }
+}
+
+export function setLaneOverride(note: number, lane: number): void {
+  if (lane >= 0 && lane < LANE_COUNT) overrides[note] = lane;
+}
+
+export function clearLaneOverrides(): void {
+  overrides = {};
+}
+
+export function getLaneOverrides(): Record<number, number> {
+  return { ...overrides };
+}
+
+/** Resolve a MIDI note to a lane, honouring learned overrides first. */
+export function resolveLaneForNote(note: number): LaneMapping | null {
+  const def = mapMidiNoteToLane(note);
+  if (note in overrides) {
+    const lane = overrides[note];
+    return { lane, hhType: lane === 1 ? (def?.hhType ?? 'closed') : null };
+  }
+  return def;
 }

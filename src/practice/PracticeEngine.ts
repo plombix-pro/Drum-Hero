@@ -10,6 +10,10 @@ const MISS_SEC = 0.18;
 export interface PracticeCallbacks {
   onHud?: (score: number, combo: number, hits: number, total: number) => void;
   onJudgement?: (text: string, color: string) => void;
+  /** Pad-remap ("learn") mode: clicks pick a lane instead of scoring. */
+  isEditing?: () => boolean;
+  onEditPick?: (lane: number) => void;
+  editingLane?: () => number | null;
 }
 
 export class PracticeEngine {
@@ -48,7 +52,9 @@ export class PracticeEngine {
       const rect = canvas.getBoundingClientRect();
       const laneWidth = rect.width / 8;
       const lane = Math.floor((e.clientX - rect.left) / laneWidth);
-      if (lane >= 0 && lane < 8) this.registerHit(lane, null, 100);
+      if (lane < 0 || lane >= 8) return;
+      if (this.cb.isEditing?.()) this.cb.onEditPick?.(lane);
+      else this.registerHit(lane, null, 100);
     });
     window.addEventListener('resize', () => this.resize());
   }
@@ -86,6 +92,11 @@ export class PracticeEngine {
     this.canvas.width = Math.max(1, Math.floor(rect.width * dpr));
     this.canvas.height = Math.max(1, Math.floor(rect.height * dpr));
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  /** Flash a lane's pad (used to confirm a learned assignment) without scoring. */
+  flash(lane: number): void {
+    if (lane >= 0 && lane < 8) this.padFlash[lane] = 1;
   }
 
   registerHit(lane: number, hhType: HHType | null, velocity: number): void {
@@ -275,6 +286,22 @@ export class PracticeEngine {
     ctx.restore();
 
     this.drawKit(W, H, hitLineY, laneW);
+
+    // Learn-mode highlight: outline the lane currently being remapped.
+    const editLane = this.cb.editingLane?.() ?? null;
+    if (this.cb.isEditing?.() && editLane !== null) {
+      ctx.save();
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([8, 5]);
+      ctx.strokeRect(editLane * laneW + 2, 2, laneW - 4, H - 4);
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = '700 12px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('LEARN', editLane * laneW + laneW / 2, H - 30);
+      ctx.restore();
+    }
   }
 
   private drawNote(ev: DrumEvent, y: number, cx: number, laneW: number): void {

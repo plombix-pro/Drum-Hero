@@ -26,6 +26,9 @@ for Guitar Pro / MusicXML rendering and playback.
   sync. Visuals follow the song's tick clock through the same tempo map that
   schedules the audio, so notes reach the hit line when their sound plays.
 - **Input:** Roland TD-1DMK over USB MIDI (WebMIDI). Keyboard input is not used.
+- **Pad remap / MIDI learn:** if your kit sends non-standard note numbers, press
+  **Edit pads**, click a lane on the kit, then hit the pad to assign it. Remaps are
+  saved in settings and can be reset.
 - **Light / dark theme** for the whole app. It follows the OS on first run, then
   remembers your choice.
 - **Offline:** fonts and a compact General MIDI soundfont are bundled; no network
@@ -86,7 +89,10 @@ Download the artifact for your platform from the Releases page, then:
    the kit while the backing band plays.
 4. Press **Practice** to switch to the falling-note highway. Hit the pads on your
    kit as notes reach the line.
-5. Toggle light/dark with the sun/moon button.
+5. If a pad lands on the wrong lane, press **Edit pads**, click the lane on the
+   kit, then hit the pad once to bind it. Use **Reset mapping** to restore the
+   defaults.
+6. Toggle light/dark with the sun/moon button.
 
 Optional practice settings: loop the song, count-in before starting, and a
 latency slider to compensate for audio output delay.

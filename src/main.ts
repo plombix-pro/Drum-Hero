@@ -4,6 +4,7 @@ import { isMidiFile } from './song/detect';
 import type { SongSource } from './song/types';
 import { initWebMidi } from './midi/webmidi';
 import { PracticeEngine } from './practice/PracticeEngine';
+import { clearLaneOverrides, getLaneOverrides, LANES, setLaneOverride, setLaneOverrides } from './practice/lanes';
 import { mountMixer, setDrumsMuted, setSource } from './ui/mixer';
 import type { VdrumSettings } from './env';
 
@@ -17,6 +18,11 @@ const btnOpen = $<HTMLButtonElement>('btnOpen');
 const btnPlay = $<HTMLButtonElement>('btnPlay');
 const btnStop = $<HTMLButtonElement>('btnStop');
 const btnPractice = $<HTMLButtonElement>('btnPractice');
+const btnLearn = $<HTMLButtonElement>('btnLearn');
+const btnExitLearn = $<HTMLButtonElement>('btnExitLearn');
+const btnResetPads = $<HTMLButtonElement>('btnResetPads');
+const learnBar = $('learnBar');
+const learnMsg = $('learnMsg');
 const playLabel = $('playLabel');
 const speedButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('.spd-btn'));
 const SPEED_VALUES = [100, 75, 50, 25];
@@ -46,12 +52,15 @@ const settings: Required<VdrumSettings> = {
   countIn: false,
   calibrationMs: 0,
   theme: prefersLight ? 'light' : 'dark',
+  padMap: {},
 };
 document.documentElement.dataset.theme = settings.theme;
 
 let source: SongSource | null = null;
 let alpha: AppController | null = null;
 let mode: 'player' | 'practice' = 'player';
+let learnMode = false;
+let learnLane: number | null = null;
 
 // ---------- toast / judgement ----------
 let toastTimer: number | undefined;
@@ -106,7 +115,45 @@ const practice = new PracticeEngine(highway, () => source, {
     comboDisplay.textContent = `${combo}x`;
   },
   onJudgement: (text, color) => showJudgement(text, color),
+  isEditing: () => learnMode,
+  editingLane: () => learnLane,
+  onEditPick: (lane) => {
+    learnLane = lane;
+    learnMsg.textContent = `Lane ${LANES[lane].name}: hit a pad on your TD-1DMK to assign it.`;
+  },
 });
+
+// ---------- pad remap / MIDI learn ----------
+function persistPadMap(): void {
+  const map = Object.fromEntries(Object.entries(getLaneOverrides()).map(([k, v]) => [k, v]));
+  settings.padMap = map;
+  saveSettings();
+}
+
+function assignPad(note: number, lane: number): void {
+  setLaneOverride(note, lane);
+  practice.flash(lane);
+  persistPadMap();
+  learnMsg.textContent = `Lane ${LANES[lane].name} ← MIDI note ${note}. Hit another pad, or pick a lane.`;
+  toast(`Lane ${LANES[lane].name}: MIDI ${note}`);
+}
+
+function enterLearn(): void {
+  if (!source) return;
+  source.pause();
+  learnMode = true;
+  learnLane = null;
+  learnBar.hidden = false;
+  btnLearn.textContent = 'Done';
+  learnMsg.textContent = 'Learn mode: click a pad on the kit, then hit it on your TD-1DMK.';
+}
+
+function exitLearn(): void {
+  learnMode = false;
+  learnLane = null;
+  learnBar.hidden = true;
+  btnLearn.textContent = 'Edit pads';
+}
 
 // ---------- source wiring ----------
 function attachSource(next: SongSource): void {
@@ -149,11 +196,13 @@ function setMode(next: 'player' | 'practice'): void {
   alphaHost.hidden = practiceOn;
   practiceStage.hidden = !practiceOn;
   btnPractice.textContent = practiceOn ? 'Player' : 'Practice';
+  btnLearn.hidden = !practiceOn;
 
   if (practiceOn) {
     practice.reset();
     practice.start();
   } else {
+    exitLearn();
     practice.stop();
     refreshPlayerCursor();
   }
@@ -293,6 +342,16 @@ btnStop.onclick = () => {
 };
 btnPractice.onclick = () => setMode(mode === 'practice' ? 'player' : 'practice');
 
+btnLearn.onclick = () => (learnMode ? exitLearn() : enterLearn());
+btnExitLearn.onclick = () => exitLearn();
+btnResetPads.onclick = () => {
+  clearLaneOverrides();
+  persistPadMap();
+  learnLane = null;
+  learnMsg.textContent = 'Pad mapping reset to defaults. Click a pad to re-learn it.';
+  toast('Pad mapping reset to defaults');
+};
+
 for (const btn of speedButtons) {
   btn.onclick = () => setSpeedPct(Number(btn.dataset.speed));
 }
@@ -314,7 +373,13 @@ btnTheme.onclick = () => {
 
 // ---------- MIDI input ----------
 initWebMidi(
-  (hit) => practice.registerHit(hit.lane, hit.hhType, hit.velocity),
+  (hit) => {
+    if (learnMode && learnLane !== null) {
+      assignPad(hit.note, learnLane);
+      return;
+    }
+    if (hit.lane !== null) practice.registerHit(hit.lane, hit.hhType, hit.velocity);
+  },
   (status) => {
     midiLabel.textContent = status.label;
     midiDot.classList.toggle('on', status.connected);
@@ -338,6 +403,7 @@ function saveSettings(): void {
       countIn: settings.countIn,
       calibrationMs: settings.calibrationMs,
       theme: settings.theme,
+      padMap: settings.padMap,
     });
   }, 250);
 }
@@ -351,6 +417,10 @@ async function loadSettings(): Promise<void> {
     if (typeof stored.countIn === 'boolean') settings.countIn = stored.countIn;
     if (typeof stored.calibrationMs === 'number') settings.calibrationMs = stored.calibrationMs;
     if (stored.theme === 'light' || stored.theme === 'dark') settings.theme = stored.theme;
+    if (stored.padMap && typeof stored.padMap === 'object') {
+      settings.padMap = stored.padMap;
+      setLaneOverrides(stored.padMap as unknown as Record<number, number>);
+    }
   }
   applyTheme(settings.theme);
   const storedSpeed = typeof settings.speed === 'number' ? settings.speed : 100;
@@ -374,6 +444,10 @@ void loadSettings();
   get source() { return source; },
   get hasSource() { return source !== null; },
   practice,
+  enterLearn,
+  exitLearn,
+  assignPad,
+  getOverrides: getLaneOverrides,
 };
 
 window.vdrum?.onFileOpened((file) => loadFile(file));

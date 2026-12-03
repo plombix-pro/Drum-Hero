@@ -1,8 +1,11 @@
-import { mapMidiNoteToLane } from '../practice/lanes';
+import { resolveLaneForNote } from '../practice/lanes';
 import type { HHType } from '../song/types';
 
 export interface MidiHit {
-  lane: number;
+  /** Raw MIDI note number (needed for learn mode). */
+  note: number;
+  /** Resolved lane, or null if the note is currently unmapped. */
+  lane: number | null;
   hhType: HHType | null;
   velocity: number;
 }
@@ -37,8 +40,13 @@ export function initWebMidi(onHit: (hit: MidiHit) => void, onStatus: (s: MidiSta
             if (!data || data.length < 3) return;
             const [status, d1, d2] = data;
             if ((status & 0xf0) === 0x90 && d2 > 0) {
-              const mapped = mapMidiNoteToLane(d1);
-              if (mapped) onHit({ lane: mapped.lane, hhType: mapped.hhType, velocity: d2 });
+              const mapped = resolveLaneForNote(d1);
+              onHit({
+                note: d1,
+                lane: mapped ? mapped.lane : null,
+                hhType: mapped ? mapped.hhType : null,
+                velocity: d2,
+              });
             }
           };
         }

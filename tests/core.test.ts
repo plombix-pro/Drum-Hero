@@ -1,8 +1,15 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import * as at from '@coderline/alphatab';
 import { buildDrumEvents, detectDrumTracks, isDrumTrack } from '../src/model/score';
-import { LANES, mapMidiNoteToLane } from '../src/practice/lanes';
+import {
+  clearLaneOverrides,
+  LANES,
+  mapMidiNoteToLane,
+  resolveLaneForNote,
+  setLaneOverride,
+  setLaneOverrides,
+} from '../src/practice/lanes';
 
 describe('score import (alphaTab)', () => {
   it('imports a percussion MusicXML score and detects the drum track', () => {
@@ -61,5 +68,36 @@ describe('GM drum -> lane mapping', () => {
         expect(mapped!.lane).toBe(lane.id);
       }
     }
+  });
+});
+
+describe('lane remap (MIDI learn)', () => {
+  afterEach(() => clearLaneOverrides());
+
+  it('falls back to the default GM mapping', () => {
+    expect(resolveLaneForNote(40)?.lane).toBe(2); // snare rim -> snare
+    expect(resolveLaneForNote(42)).toEqual({ lane: 1, hhType: 'closed' });
+  });
+
+  it('honours a learned note -> lane override', () => {
+    setLaneOverride(40, 5);
+    expect(resolveLaneForNote(40)).toEqual({ lane: 5, hhType: null });
+  });
+
+  it('loads a full override map, normalising string keys', () => {
+    setLaneOverrides({ '50': 0, '99': 6 } as unknown as Record<number, number>);
+    expect(resolveLaneForNote(50)?.lane).toBe(0);
+    expect(resolveLaneForNote(99)?.lane).toBe(6);
+  });
+
+  it('ignores out-of-range lane ids', () => {
+    setLaneOverride(40, 9);
+    expect(resolveLaneForNote(40)?.lane).toBe(2); // unchanged default
+  });
+
+  it('resets back to defaults', () => {
+    setLaneOverride(40, 5);
+    clearLaneOverrides();
+    expect(resolveLaneForNote(40)?.lane).toBe(2);
   });
 });

@@ -9,6 +9,8 @@ export interface VdrumSettings {
   countIn?: boolean;
   calibrationMs?: number;
   theme?: 'light' | 'dark';
+  /** MIDI note (as string key) -> lane index, learned from the kit. */
+  padMap?: Record<string, number>;
 }
 
 declare global {

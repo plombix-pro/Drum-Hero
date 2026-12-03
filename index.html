@@ -27,6 +27,7 @@
         </button>
         <button id="btnStop" class="btn btn-ghost" title="Stop" disabled>Stop</button>
         <button id="btnPractice" class="btn btn-ghost" title="Toggle Practice highway" disabled>Practice</button>
+        <button id="btnLearn" class="btn btn-ghost" title="Remap kit pads (MIDI learn)" hidden>Edit pads</button>
         <div class="divider"></div>
         <div class="speed-set" role="group" aria-label="Playback speed">
           <span class="speed-label">Speed</span>
@@ -76,6 +77,11 @@
             <div id="judgementText">PERFECT</div>
           </div>
           <div class="practice-hint" id="practiceHint">Connect your Roland TD-1DMK via USB MIDI to play along</div>
+          <div id="learnBar" class="learn-bar" hidden>
+            <span id="learnMsg">Learn mode: click a pad on the kit, then hit it on your TD-1DMK.</span>
+            <button id="btnResetPads" class="btn btn-ghost">Reset mapping</button>
+            <button id="btnExitLearn" class="btn btn-ghost">Done</button>
+          </div>
         </div>
       </section>
 
