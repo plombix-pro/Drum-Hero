@@ -118,14 +118,13 @@ Useful scripts:
 npm run typecheck     # TypeScript, no emit
 npm test              # unit tests (Vitest)
 npm run smoke         # build + headless Electron smoke test
-npm run verify        # typecheck + tests + smoke + speed-sync check (local gate)
+npm run verify        # typecheck + tests + smoke + speed-sync check (full gate)
 npm run verify:sync   # only the playback-speed/sync invariant
-npm run verify:ci     # typecheck + tests + build (what CI runners can do headless)
+npm run verify:ci     # typecheck + tests + build (fast, no display/audio needed)
 ```
 
 The GUI/audio smoke and speed-sync checks need a real display and audio device, so
-they run locally via `npm run verify`. CI runs the deterministic `verify:ci` gate,
-then builds the installers on native runners.
+run the full `npm run verify` locally before shipping.
 
 ### Why verify matters
 
@@ -148,15 +147,18 @@ workflow builds each platform on its native runner.
 
 ## Releasing
 
-Push a tag and GitHub Actions runs the verification gate, builds macOS, Windows
-and Linux artifacts, and attaches them to a GitHub Release:
+There is no CI pipeline; releases are built locally and published manually.
 
 ```bash
-git tag v0.1.0
-git push origin v0.1.0
+npm run verify          # full gate (typecheck, tests, smoke, speed-sync)
+npm run dist:mac        # -> release/Drum Hero-<version>-arm64.dmg
+npm run dist:win        # -> release/Drum Hero Setup <version>.exe
+npm run dist:linux      # -> release/Drum Hero-<version>.AppImage + .deb
 ```
 
-See `.github/workflows/release.yml`.
+Installers are large (about 100-130 MB each), which exceeds GitHub's 100 MB
+per-file git limit. Do not commit them. Instead, create a GitHub Release and
+upload the files from `release/` as release assets.
 
 ---
 
