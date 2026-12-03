@@ -1,10 +1,10 @@
 # Drum Hero
 
 A desktop drum trainer. Load Guitar Pro or MIDI songs, play along on a Roland
-**TD-1DMK** electronic drum kit against a falling-note highway, and mix the
+**TD-1DMK**(not exclusively) electronic drum kit against a falling-note highway, and mix the
 backing band. The app has two views: a tablature/score **Player** and a
 **Practice** highway with live scoring.
-
+There is a learn feature where you can remap correct pads on each lanes  
 Built with Electron + Vite + TypeScript, using [alphaTab](https://www.alphatab.net/)
 for Guitar Pro / MusicXML rendering and playback.
 
