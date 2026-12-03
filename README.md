@@ -118,9 +118,14 @@ Useful scripts:
 npm run typecheck     # TypeScript, no emit
 npm test              # unit tests (Vitest)
 npm run smoke         # build + headless Electron smoke test
-npm run verify        # typecheck + tests + smoke + speed-sync check
+npm run verify        # typecheck + tests + smoke + speed-sync check (local gate)
 npm run verify:sync   # only the playback-speed/sync invariant
+npm run verify:ci     # typecheck + tests + build (what CI runners can do headless)
 ```
+
+The GUI/audio smoke and speed-sync checks need a real display and audio device, so
+they run locally via `npm run verify`. CI runs the deterministic `verify:ci` gate,
+then builds the installers on native runners.
 
 ### Why verify matters
 

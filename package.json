@@ -1,7 +1,7 @@
 {
   "name": "vdrum",
   "productName": "Drum Hero",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "macOS drum trainer — Guitar Pro & MIDI playback with a TD-1DMK falling-note highway",
   "author": {
     "name": "Drum Hero",
@@ -24,7 +24,8 @@
     "dist:mac": "vite build && electron-builder --mac --arm64",
     "dist:win": "vite build && electron-builder --win --x64",
     "dist:linux": "vite build && electron-builder --linux --x64",
-    "shot:practice": "node scripts/make-demo-song.cjs && vite build && electron scripts/screenshot-practice.cjs"
+    "shot:practice": "node scripts/make-demo-song.cjs && vite build && electron scripts/screenshot-practice.cjs",
+    "verify:ci": "tsc --noEmit && vitest run && vite build"
   },
   "dependencies": {
     "@coderline/alphatab": "^1.9.0"

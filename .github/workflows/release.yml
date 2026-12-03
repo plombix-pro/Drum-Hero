@@ -19,8 +19,11 @@ jobs:
           node-version: '20'
           cache: npm
       - run: npm ci
-      - name: Typecheck + tests + smoke + sync
-        run: npm run verify
+      # Headless runners can't run the GUI/audio smoke + speed-sync checks, so CI
+      # runs the deterministic gate; `npm run verify` (with smoke + sync) is the
+      # local pre-ship gate.
+      - name: Typecheck + unit tests + build
+        run: npm run verify:ci
 
   build-mac:
     needs: verify
