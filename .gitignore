@@ -1,0 +1,21 @@
+node_modules/
+dist/
+release/
+.vite/
+
+.DS_Store
+*.log
+npm-debug.log*
+
+# Copyrighted songs / local test files — never commit
+/*.gp
+/*.gp3
+/*.gp4
+/*.gp5
+/*.gpx
+/*.gp7
+/*.gp8
+/*.mid
+/*.midi
+/*.musicxml
+/*.mxl

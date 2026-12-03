@@ -1,0 +1,45 @@
+{
+  "name": "vdrum",
+  "productName": "Drum Hero",
+  "version": "0.1.0",
+  "description": "macOS drum trainer — Guitar Pro & MIDI playback with a TD-1DMK falling-note highway",
+  "author": {
+    "name": "Drum Hero",
+    "email": "hello@drumhero.app"
+  },
+  "private": true,
+  "type": "module",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "dev": "concurrently -k -n vite,electron -c cyan,magenta \"vite\" \"wait-on tcp:5173 && cross-env VDRUM_DEV=1 electron .\"",
+    "build": "vite build",
+    "start": "vite build && electron .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "smoke": "vite build && electron scripts/smoke.cjs",
+    "verify:sync": "vite build && electron scripts/verify-sync.cjs",
+    "verify": "tsc --noEmit && vitest run && vite build && electron scripts/smoke.cjs && electron scripts/verify-sync.cjs",
+    "dist": "vite build && electron-builder --mac --arm64",
+    "pack": "vite build && electron-builder --dir",
+    "dist:mac": "vite build && electron-builder --mac --arm64",
+    "dist:win": "vite build && electron-builder --win --x64",
+    "dist:linux": "vite build && electron-builder --linux --x64",
+    "shot:practice": "node scripts/make-demo-song.cjs && vite build && electron scripts/screenshot-practice.cjs"
+  },
+  "dependencies": {
+    "@coderline/alphatab": "^1.9.0"
+  },
+  "devDependencies": {
+    "@coderline/alphatab-vite": "^1.9.0",
+    "@types/node": "^26.6.11",
+    "concurrently": "^10.1.0",
+    "cross-env": "^10.1.0",
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2",
+    "wait-on": "^9.5.1"
+  },
+  "homepage": "https://github.com/plombix/drum-hero"
+}
